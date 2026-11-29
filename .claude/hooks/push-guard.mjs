@@ -68,7 +68,7 @@ function commands(cmd) {
 // the code when the command starts: a commit, a rebase, an edit or a check run in the same command (git commit …
 // && node tests/fold-check.mjs && git push) would send code it never saw — a push went out that way after a
 // failed check. So a push goes in a command of its own (fetching, looking and moving between folders allowed).
-const QUIET = /^(cd|echo|true|:|pwd|printf)$/, GIT_QUIET = /^(push|fetch|log|status|rev-parse|show|diff|branch|remote|ls-remote|describe)$/;
+const QUIET = /^(cd|echo|true|:|pwd|printf|head|tail|grep|cat|wc|sort|uniq|cut|less|more)$/, GIT_QUIET = /^(push|fetch|log|status|rev-parse|show|diff|branch|remote|ls-remote|describe)$/;
 let others = [];
 function pushes(cmd, cwd, found = []) {
   let dir = cwd;
