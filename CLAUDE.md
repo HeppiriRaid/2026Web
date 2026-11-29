@@ -170,7 +170,8 @@ Live at https://heppiriraid.github.io/2026Web/ — GitHub Pages serves the **`Ma
     own, and the type isn't enlarged on a phone turned on its side (`css/style.css`).
   - A phone has no cursor (`js/cursor.js` runs for fine pointers only), but a narrow window on a computer has the
     square, so the check covers both shapes (the `narrow` and `sideways` flows).
-- The owner commits to `Main` too (every console Save). Before pushing: `git fetch origin Main` and rebase onto it.
+- The owner commits to `Main` too (every console Save). Before pushing: `git fetch origin Main` and rebase onto it
+  (in a command before the push: the push guard wants the push alone).
   Never force-push `Main`.
 - Pages caches the code for 10 minutes: after a deploy, check with a hard refresh.
 - **Nothing ships without the outline check** ("Check it", below). Anything new on screen — a page, a panel, a
@@ -418,7 +419,10 @@ Three layers, so an outline can't ship again — and the console's own check rid
    full run leaves a stamp for exactly the code it checked (`tests/code-stamp.mjs`: the pages, `css/`, `js/`,
    `vendor/`, `tests/`; not `data/` or `assets/`), kept in `.git`. `git push` is stopped unless the code it
    sends matches that stamp or is what `Main` already serves; code written to GitHub by other means (the
-   GitHub tools' file writes, pull-request merges) is stopped outright.
+   GitHub tools' file writes, pull-request merges) is stopped outright. A push must be a command of its own (only `cd`, `git
+   fetch` / `log` / `status` beside it): the guard reads the code as the command starts, so `git commit … &&
+   node tests/fold-check.mjs && git push` sent code it never saw — it did, once, after a failed check. Commit and
+   rebase first, run the check, then push.
 
 ```
 npm install --no-save playwright-core

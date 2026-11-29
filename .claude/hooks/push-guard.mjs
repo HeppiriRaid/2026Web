@@ -64,9 +64,18 @@ function commands(cmd) {
     return ws;
   }).filter((ws) => ws.length);
 }
+// What may share a command with a push: nothing that can change the code before the push runs. The guard reads
+// the code when the command starts: a commit, a rebase, an edit or a check run in the same command (git commit …
+// && node tests/fold-check.mjs && git push) would send code it never saw — a push went out that way after a
+// failed check. So a push goes in a command of its own (fetching, looking and moving between folders allowed).
+const QUIET = /^(cd|echo|true|:|pwd|printf)$/, GIT_QUIET = /^(push|fetch|log|status|rev-parse|show|diff|branch|remote|ls-remote|describe)$/;
+let others = [];
 function pushes(cmd, cwd, found = []) {
   let dir = cwd;
   for (const ws of commands(cmd)) {
+    const g = ws.findIndex((x) => /(^|\/)git$/.test(x));
+    if (g === 0) { let j = 1; while (j < ws.length && ws[j].startsWith("-")) j += /^(-C|-c|--git-dir|--work-tree|--namespace|--exec-path)$/.test(ws[j]) ? 2 : 1; if (!GIT_QUIET.test(ws[j] || "")) others.push(ws.slice(0, j + 1).join(" ")); }
+    else if (!QUIET.test(ws[0]) && !/(^|\/)(ba|z|da)?sh$/.test(ws[0]) && ws[0] !== "eval") others.push(ws[0]);
     if (ws[0] === "cd") { dir = path.resolve(dir, (ws[1] || process.env.HOME || dir).replace(/^~(?=\/|$)/, process.env.HOME || "~")); continue; }
     // a command handed to another shell: bash -c "…", eval "…"
     const c = ws.indexOf("-c");
@@ -91,6 +100,7 @@ const git = (dir, ...a) => execFileSync("git", a, { cwd: dir, encoding: "utf8", 
 const ours = path.resolve(ROOT, git(ROOT, "rev-parse", "--git-common-dir"));
 const list = pushes(String(input.command || ""), hook.cwd || ROOT);
 if (!list.length) process.exit(0);
+if (others.length) stop(`Push guard: push in a command of its own. This one also runs ${[...new Set(others)].slice(0, 4).join(", ")}, which can change the code after the guard has read it, so it would send code it never checked. Run that first; then push (git push … alone, or with git fetch / git log).`);
 
 const stamp = stamps.readStamp(ROOT);
 let live = null;
