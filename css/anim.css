@@ -213,11 +213,11 @@ html.menu-inv-live .stage{will-change:transform}
   position:fixed;z-index:89;left:auto;right:0;top:0;
   display:flex;flex-direction:column;align-items:flex-end;
   gap:calc(var(--mk,4) * 5px);
-  /* (the owner: the same margin on every side, three quarters of a square (9pt), as the eye measures it — from the letters'
+  /* (the owner: the same margin on every side, half a square and an eighth (7.5pt), as the eye measures it — from the letters'
      ink, not their boxes: ABOUT's capitals start 0.56pt below its box and CONTACT's baseline sits 0.72pt above
      its own, ILLUSTRATION's I is 0.28pt in from its box's left, the T's ink reaches its box's right less 0.04pt.
      Measured from the drawn pixels at --mk 6.25) */
-  padding:calc(var(--mk,4) * 8.44px) calc(var(--mk,4) * 9.04px) calc(var(--mk,4) * 8.28px) calc(var(--mk,4) * 8.72px);
+  padding:calc(var(--mk,4) * 6.94px) calc(var(--mk,4) * 7.54px) calc(var(--mk,4) * 6.78px) calc(var(--mk,4) * 7.22px);
   pointer-events:none;
 }
 .menu-nav.open{pointer-events:auto}
@@ -244,10 +244,10 @@ html.menu-inv-live .stage{will-change:transform}
 /* Each label answers the pointer or a finger across its whole row of the panel (unseen): out to the panel's
    edges, half the gap to the next label above and below, the first and last to the panel's top and bottom.
    The rows tile the panel, none overlapping (--panel-w: the panel's width, js/menu.js). */
-.menu-nav a::before{content:"";position:absolute;right:calc(var(--mk,4) * -9.04px);left:auto;width:var(--panel-w,100%);
+.menu-nav a::before{content:"";position:absolute;right:calc(var(--mk,4) * -7.54px);left:auto;width:var(--panel-w,100%);
   top:calc(var(--mk,4) * -2.5px);bottom:calc(var(--mk,4) * -2.5px)}
-.menu-nav a:first-of-type::before{top:calc(var(--mk,4) * -8.44px)}
-.menu-nav a:last-of-type::before{bottom:calc(var(--mk,4) * -8.28px)}
+.menu-nav a:first-of-type::before{top:calc(var(--mk,4) * -6.94px)}
+.menu-nav a:last-of-type::before{bottom:calc(var(--mk,4) * -6.78px)}
 /* (they come in as the panel arrives under them, together, on its clock: js/menu.js) */
 .menu-nav.open a{opacity:1;transform:translateX(0)}
 .menu-nav a:hover{color:var(--nav-hover,#000)}   /* (a light tint on a coloured panel: js/menu-shade.js) */
