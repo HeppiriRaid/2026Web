@@ -1,11 +1,15 @@
 {
-  "saveId": "mw9wndljryb9",
+  "saveId": "mx4fbzd59jcx",
   "photos": {
     "background": {
-      "image": "assets/img/front/background-mw9wndljhvt2.webp",
+      "image": "assets/img/front/background-mx4fbzd5v5s5.webp",
       "width": 2354,
       "height": 1324,
-      "alt": ""
+      "alt": "",
+      "focus": [
+        45.3,
+        50
+      ]
     },
     "graphic": {
       "image": "assets/img/front/graphic-mw9wnemz1ymf.webp",
