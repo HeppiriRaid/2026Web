@@ -20,10 +20,12 @@ Live at https://heppiriraid.github.io/2026Web/ — GitHub Pages serves the **`Ma
   illustration page, and a front-page photo holder with a `button.ph-open` inside (the whole photo is the
   button; its `span.plus` is centred `--px` / `--py` points in from the top-left corner, `.r` the top-right),
   lift into the band grey; ← → / the wheel / a swipe / the chevrons beside the picture (`.zoom-nav`, gliding with its edges in a step; part of the grey, so they fade with it; the one at the row's end fades away) step between them, the page following underneath. The pictures move on **one position, driven by a spring** (`Z.pos`, 0 the first
-  picture, 1 the second…; `draw()`): between k and k+1, at k + t, **one line sweeps the window**, t of the way
-  from the farther right edge of the two to the farther left one: k shows left of it, k+1 right of it, so pictures of
-  different shapes never lie over one another (each cut by a share of its own width, a phone-shaped one's last strip
-  stayed on top of a wide one: the owner). Each drifts 5% the same way, with its own cut — going on,
+  picture, 1 the second…; `draw()`): between k and k+1, at k + t, each is cut by an edge t of the way across
+  **its own width**, from right to left: k shows left of its edge, k+1 right of its own, so any shape opens, leaves and
+  lands at the step's pace. Pictures of different shapes never lie over one another: where a narrow one's edge would
+  cross the wide one's it follows it, one easing into the other (`smax()`). (Each cut on its own, a phone-shaped
+  one's last strip stayed on top of a wide one; one line for both rushed over the narrow one and gave it no landing,
+  "stuttering", "faster": the owner, both.) Each drifts 5% the same way, with its own cut — going on,
   k+1 sweeps k off; going back, the same backwards; each picture whole as the position passes it. The position
   follows where it is heading (`Z.tgt`) on an exact overdamped spring like the smooth scroll's (`spring()`; 0.06 s
   and 0.25 s: quick off the mark, a long soft landing, 60% at 0.3 s and 88% at 0.6 s, as the old 1.1 s step). A
