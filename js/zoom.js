@@ -77,7 +77,7 @@
   window.__zoom = function (o) {
     var zoom = o.el, zoomBg = zoom.querySelector(".zoom-bg"), zoomUi = zoom.querySelector(".zoom-ui");
     var zoomTitle = document.getElementById("zoomTitle"), navs = zoom.querySelectorAll(".zoom-nav");
-    var Z = { open: false, busy: false, kbd: false, i: -1, list: [], fig: null, figs: {}, pos: 0, v: 0, way: [0], tgt: 0, clock: null, lt: 0, q: [], flying: null, dir: true, peak: 0, low: Infinity, wt: 0, acc: 0, used: false, sx: null, sy: 0, swiped: false };
+    var Z = { open: false, busy: false, kbd: false, i: -1, list: [], fig: null, figs: {}, pos: 0, v: 0, way: [0], tgt: 0, clock: null, lt: 0, q: [], flying: null, dir: true, peak: 0, low: Infinity, wt: 0, acc: 0, accY: 0, axis: "x", used: false, pad: false, wv: 0, wa: 0, wg: 16, run: 0, runT: 0, back: 0, hi: 0, rise: 2, coast: false, sx: null, sy: 0, swiped: false };
 
     /* the "+": it never moves, it only fades — out the moment its picture is opened, back in
        once the picture has returned to its place */
@@ -449,29 +449,56 @@
         step(dx < 0 ? 1 : -1);
       }
     });
+    function used(d, v) { Z.used = true; Z.dir = d > 0; Z.peak = Z.wv = v; Z.run = Z.back = Z.hi = 0; Z.coast = false; Z.low = Infinity; }
+    // A trackpad: the fingers' own push, then a coast that only dies away, all one gesture. In it come a short dip as
+    // the fingers lift, uneven steps, a drift up or down, several events in one after a long frame: each of those was
+    // read as a second swipe, and a picture was skipped (the owner, on a Mac). So it is read as a speed, px a ms, and
+    // a new swipe is only: a turn the other way along the same axis; or the speed picking up for two events together
+    // once the swipe has slowed (four events, 60 ms) and either stopped for a moment and set off again slowly, as
+    // fingers set down on a coast do (a lift goes on at once at full speed), or coasted for a good while.
+    function pad(dx, dy, t, gap, fresh) {
+      var a = Math.sqrt(dx * dx + dy * dy), v = a / Math.max(8, Math.min(100, gap));
+      if (Z.used) {
+        var d = Z.axis === "x" ? dx : dy;
+        Z.back = d && (d > 0) !== Z.dir ? Z.back + Math.abs(d) : 0;
+        Z.peak = Math.max(Z.peak, v);
+        if (v <= Z.wv * 1.15) { if (!Z.run++) Z.runT = t; } else if (!Z.coast) Z.run = 0;
+        // (a slow start: less than the event before; well into a coast, less than half of what a late, merged one would hold)
+        var slow = Z.run >= 4 && t - Z.runT >= 60, far = Z.run >= 7 && t - Z.runT >= 110;
+        if (gap > 30 && ((slow && a < Z.wa) || (far && a < Z.wa * gap / Z.wg * 0.5))) { Z.coast = true; Z.rise = 1.15; Z.hi = 0; Z.low = a / Z.wg; }
+        else if (!Z.coast && Z.run >= 14 && t - Z.runT >= 230 && v < Z.peak * 0.6) { Z.coast = true; Z.rise = 2; Z.low = v; }
+        else if (Z.coast) { Z.hi = v > Z.low * Z.rise + 0.2 ? Z.hi + 1 : 0; Z.low = Math.min(Z.low, v); }
+        Z.wv = v;
+        if (Z.back > 20 || Z.hi >= 2) fresh();
+      }
+      Z.wa = a;
+      if (gap < 30) Z.wg = Math.max(8, gap);                    // (the stream's own pace, one event to the next)
+      if (Z.used) return;
+      Z.acc += dx; Z.accY += dy;
+      Z.axis = Math.abs(Z.acc) > Math.abs(Z.accY) ? "x" : "y";
+      var go = Z.axis === "x" ? Z.acc : Z.accY;
+      if (Math.abs(go) > 40) { used(go, v); step(go > 0 ? 1 : -1); }
+    }
     // the wheel steps one picture per gesture (a trackpad flick is one gesture, not ten)
     window.addEventListener("wheel", function (e) {
       if (!Z.open) return;
       e.preventDefault();
       if (e.ctrlKey) return;
-      var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, a = Math.abs(d);
-      var t = performance.now(), gap = t - Z.wt;
+      // (the event's own time, not the moment it is handled: a long frame here must not read as a pause of the hand)
+      var dx = e.deltaX, dy = e.deltaY, t = e.timeStamp, gap = t - Z.wt;
       Z.wt = t;
-      // One picture a gesture — and a new gesture is known the moment it starts, so none has to wait (the owner):
-      //  · a pause (220 ms without the wheel), as before;
-      //  · a mouse wheel's click: a big step on its own (a trackpad's come every frame), so each click is a picture;
-      //  · a new flick on a trackpad still coasting from the last: the coast only ever dies away, so a turn the
-      //    other way, or the wheel picking up again after it has died down, is the hand.
-      function fresh() { Z.acc = 0; Z.used = false; }
-      if (gap > 220 || (a >= 50 && gap > 50)) fresh();
-      else if (Z.used) {
-        Z.peak = Math.max(Z.peak, a);
-        if (a < Z.peak * 0.5) Z.low = Math.min(Z.low, a);
-        if (((d > 0) !== Z.dir && a > 12) || (Z.low < Infinity && a > Z.low * 3 + 15)) fresh();
-      }
+      // One picture a gesture — and a new gesture is known as it starts, so none has to wait (the owner).
+      function fresh() { Z.acc = Z.accY = 0; Z.used = false; }
+      if (gap > 220) { fresh(); Z.pad = false; }
+      // a mouse wheel moves in whole clicks (120 each); a trackpad's stream doesn't, and is known by its first events
+      if (((e.wheelDeltaX || 0) % 120) || ((e.wheelDeltaY || 0) % 120) || e.wheelDelta === undefined) Z.pad = true;
+      if (Z.pad) return pad(dx, dy, t, gap, fresh);
+      var d = Math.abs(dx) > Math.abs(dy) ? dx : dy, a = Math.abs(d);
+      // a mouse wheel: each click is a picture; spun fast, a turn the other way is a new one
+      if ((a >= 50 && gap > 50) || (Z.used && (d > 0) !== Z.dir && a > 12)) fresh();
       if (Z.used) return;
       Z.acc += d;
-      if (Math.abs(Z.acc) > 40) { Z.used = true; Z.dir = d > 0; Z.peak = a; Z.low = Infinity; step(Z.acc > 0 ? 1 : -1); }
+      if (Math.abs(Z.acc) > 40) { used(Z.acc, 0); step(Z.acc > 0 ? 1 : -1); }
     }, { passive: false });
     // the keyboard, while the view is up (the page's own keys wait: isOpen())
     window.addEventListener("keydown", function (e) {

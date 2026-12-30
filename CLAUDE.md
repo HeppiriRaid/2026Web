@@ -40,9 +40,12 @@ Live at https://heppiriraid.github.io/2026Web/ — GitHub Pages serves the **`Ma
   drawn faint ahead of it, decoded aside (`decoding="async"`, `figFor()`), and no large file is swapped in while it
   moves: a picture's first drawing decodes it on that frame, and in a burst of steps each new one froze the slide for
   some 50 ms (measured, the machine slowed 4x). No step waits (the owner): one asked for while
-  the picture is still flying open is taken as it lands (`Z.q`); and the wheel knows a new gesture as it starts —
-  a pause, a mouse wheel's click (a big step on its own), or, on a trackpad still coasting, a turn the other way
-  or the wheel picking up again after dying down — still one picture a gesture. **Never start or
+  the picture is still flying open is taken as it lands (`Z.q`); and the wheel knows a new gesture as it starts:
+  a pause (220 ms); a mouse wheel's click; or on a trackpad (`pad()`, known by deltas that aren't whole clicks of 120)
+  a turn the other way, or the speed picking up after the coast was stopped for a moment and set off again slowly, as
+  fingers set down on it do. Still one picture a gesture: a dip or pause as the fingers lift, or events merged by a
+  long frame, once read as a second swipe and skipped a picture (the owner, on a Mac). Times are the events' own
+  (`e.timeStamp`), never the moment they are handled. **Never start or
   overwrite a tween from inside a GSAP callback** (`onComplete`, `onUpdate`): overwriting the tween next in GSAP's
   list from in there ends its pass early, and every tween after it stands still for that frame and makes it up
   in the next (measured: each picture hopped a frame as another landed). What follows a tween runs in a microtask
