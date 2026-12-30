@@ -20,12 +20,12 @@ Live at https://heppiriraid.github.io/2026Web/ — GitHub Pages serves the **`Ma
   illustration page, and a front-page photo holder with a `button.ph-open` inside (the whole photo is the
   button; its `span.plus` is centred `--px` / `--py` points in from the top-left corner, `.r` the top-right),
   lift into the band grey; ← → / the wheel / a swipe / the chevrons beside the picture (`.zoom-nav`, gliding with its edges in a step; part of the grey, so they fade with it; the one at the row's end fades away) step between them, the page following underneath. The pictures move on **one position, driven by a spring** (`Z.pos`, 0 the first
-  picture, 1 the second…; `draw()`): between k and k+1, at k + t, each is cut by an edge t of the way across
-  **its own width**, from right to left: k shows left of its edge, k+1 right of its own, so any shape opens, leaves and
-  lands at the step's pace. Pictures of different shapes never lie over one another: where a narrow one's edge would
-  cross the wide one's it follows it, one easing into the other (`smax()`). (Each cut on its own, a phone-shaped
-  one's last strip stayed on top of a wide one; one line for both rushed over the narrow one and gave it no landing,
-  "stuttering", "faster": the owner, both.) Each drifts 5% the same way, with its own cut — going on,
+  picture, 1 the second…; `draw()`): between k and k+1, at k + t, **one line** stands t of the way from k's right
+  edge to k+1's left, k showing left of it and k+1 right of it, **in one frame reshaping** from k's width to k+1's.
+  Every edge goes straight with t, so pictures of any shapes move exactly as the spring does and never lie over one
+  another. (Tried, and refused by the owner: each cut across its own width, a phone-shaped one's strip left on top of
+  a wide one; one line across the wide one, rushing over the narrow one with no landing; the narrow one's edge easing
+  over to the wide one's, speeding up on its own.) Each drifts 5% the same way — going on,
   k+1 sweeps k off; going back, the same backwards; each picture whole as the position passes it. The position
   follows where it is heading (`Z.tgt`) on an exact overdamped spring like the smooth scroll's (`spring()`; 0.06 s
   and 0.25 s: quick off the mark, a long soft landing, 60% at 0.3 s and 88% at 0.6 s, as the old 1.1 s step). A
@@ -34,7 +34,10 @@ Live at https://heppiriraid.github.io/2026Web/ — GitHub Pages serves the **`Ma
   stutter on turning back, pops, pictures cut off or hurried: every one of those came from wipes of their own per
   step). The spring runs on GSAP's clock, carried by a tween on the flow's curve alive only while it moves
   (`Z.clock`), so the outline check holds and steps it with everything else; `window.__zoomAt()` (automation only)
-  reads the position. The page follows once it rests (`settle()`). No step waits (the owner): one asked for while
+  reads the position. The page follows once it rests (`settle()`). Two pictures each way are
+  drawn faint ahead of it, decoded aside (`decoding="async"`, `figFor()`), and no large file is swapped in while it
+  moves: a picture's first drawing decodes it on that frame, and in a burst of steps each new one froze the slide for
+  some 50 ms (measured, the machine slowed 4x). No step waits (the owner): one asked for while
   the picture is still flying open is taken as it lands (`Z.q`); and the wheel knows a new gesture as it starts —
   a pause, a mouse wheel's click (a big step on its own), or, on a trackpad still coasting, a turn the other way
   or the wheel picking up again after dying down — still one picture a gesture. **Never start or

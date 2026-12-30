@@ -143,7 +143,7 @@
         if (it.full) {                                        // the large file, decoded aside: upgrade()
           var hi = new Image(), full = f.__full = { src: it.full, ready: false };
           hi.src = it.full;
-          (hi.decode ? hi.decode() : Promise.reject()).then(function () { full.ready = true; if (!Z.busy) upgrade(f); }, function () {});
+          (hi.decode ? hi.decode() : Promise.reject()).then(function () { full.ready = true; if (!Z.busy && !moving()) upgrade(f); }, function () {});
         }
         f.appendChild(im); f.classList.add("has-img");
       }
@@ -154,26 +154,29 @@
     // takes long, and mid-motion it would hold up a frame (a visible jump)
     function upgrade(f) {
       var u = f && f.__full, im = u && u.ready && f.querySelector("img");
-      if (im && im.getAttribute("src") !== u.src) { im.src = u.src; return true; }
+      if (im && im.getAttribute("src") !== u.src) { im.decoding = "sync"; im.src = u.src; return true; }   // (sync: no blank between the two files)
       return false;
     }
     function focusIn(el) { try { el.focus({ preventScroll: true }); } catch (e) {} }
     function nextFrame() { return new Promise(function (r) { requestAnimationFrame(function () { r(); }); }); }
-    // The pictures either side of the one up, drawn in their places in the zoom, too faint to see
+    // The pictures either side of the one up, two each way, drawn in their places in the zoom, too faint to see
     // (.is-warm), so a step finds its picture decoded at the size it is shown: its first drawing at that
     // size decodes it (a photo the page shows small, the most), and mid-motion that would hold up a frame.
     // (img.decode() doesn't do it: the browser keeps what that decodes apart from what it draws with.)
     // Every picture the zoom has made is kept in Z.figs, by its place in the row; at rest, only the one up and
-    // its two neighbours.
+    // two either side.
     function figFor(k) {
       var f = Z.figs[k], it = Z.list[k];
       if (f || !it) return f || null;
       f = Z.figs[k] = makeFig(it); f.classList.add("is-warm"); place(f, fit(aspect(it)));
+      // (decoded aside, its first drawing never holding up a frame: a burst of steps makes pictures mid-motion, and
+      // each froze the slide for a few frames as it was decoded. It is faint till the slide gets there, well after)
+      var im = f.querySelector("img"); if (im) im.decoding = "async";
       return f;
     }
     function warm(i) {
-      [i - 1, i + 1].forEach(function (k) { var it = Z.list[k]; if (it && it.img) upgrade(figFor(k)); });
-      unwarm(function (k) { return Math.abs(k - i) <= 1; });
+      [i - 1, i + 1, i - 2, i + 2].forEach(function (k) { var it = Z.list[k]; if (it && it.img) { var f = figFor(k); if (Math.abs(k - i) === 1) upgrade(f); } });
+      unwarm(function (k) { return Math.abs(k - i) <= 2; });
     }
     function unwarm(keep) {
       Object.keys(Z.figs).forEach(function (k) {
@@ -299,9 +302,9 @@
     // swapping, all under the grey) waits until everything is still. (A long frame mid-motion is a
     // visible jump.)
     // The pictures move on one position, Z.pos: 0 the first in the row, 1 the second, and so on, every frame drawn
-    // from it (draw()). Between two of them, k and k+1, at k + t, each is cut by an edge t of the way across it, from
-    // right to left: k shows left of its edge, k+1 right of its own — so going on, k+1 sweeps in from the right as k
-    // is swept off, and going back the same, backwards; each drifts 5% inside its frame
+    // from it (draw()). Between two of them, k and k+1, at k + t, one line stands t of the way from k's right edge to
+    // k+1's left, k showing left of it and k+1 right of it, in a frame reshaping from the one's to the other's — so
+    // going on, k+1 sweeps in from the right as k is swept off, and going back the same, backwards; each drifts 5%
     // the same way (the frame never moves: its cut edge lands on whole device pixels; the picture glides between
     // pixels). Each picture is whole as the position passes it.
     // The position follows where it is heading (Z.tgt, a whole picture) on the smooth scroll's kind of spring: an
@@ -321,24 +324,22 @@
     function draw() {
       var k = Math.floor(Z.pos + 1e-6), t = Z.pos - k;
       if (t < 1e-4) t = 0;
-      // Each picture's cut edge crosses its own width over the whole step, k's from its right edge to its left, k+1's
-      // the same, so whatever its shape a picture opens and leaves at the step's pace and lands as softly as the
-      // step does. They never lie over one another: k shows left of its edge, k+1 right of its own, and where a
-      // narrow one's edge would cross the wide one's it follows it instead, one easing into the other (smax: no
-      // sudden change of speed; exact at both ends of the step). (Cut each on its own, a phone-shaped picture's last
-      // strip stayed lying on a wide one; one line for both across the wide one's width rushed over the narrow one
-      // and left its end at full speed, no landing: the owner, "stuttering", "faster".)
-      var A = Z.figs[k], B = t > 0 ? Z.figs[k + 1] : null, cutA = 0, cutB = 0;
+      // One frame, reshaping from k's to k+1's, and one line across it where the two meet, from k's right edge to
+      // k+1's left: k shows left of the line, k+1 right of it, both only inside the frame. All three edges go
+      // straight with t, so whatever the pictures' shapes every one moves as the spring does, quick, then landing
+      // softly, and they never lie over one another. (Edges of their own, crossing: a phone-shaped picture's strip
+      // stayed on a wide one; one line across the wide one: it rushed over the narrow one, no landing; the narrow
+      // one's edge easing over to the wide one's: it sped up on its own mid-way. The owner, each time.)
+      var A = Z.figs[k], B = t > 0 ? Z.figs[k + 1] : null, c = null;
       if (A && B) {
-        var ra = span(A), rb = span(B), xa = ra.r - ra.w * t, xb = rb.r - rb.w * t, s = Math.abs(ra.w - rb.w) / 2;
-        if (ra.w > rb.w) xb = smax(xa, xb, s); else xa = -smax(-xa, -xb, s);
-        // how much of each is cut off (0 to 1); its drift goes with its own cut
-        cutA = Math.max(0, Math.min(1, (ra.r - xa) / ra.w)); cutB = Math.max(0, Math.min(1, (xb - rb.l) / rb.w));
+        var ra = span(A), rb = span(B), at = function (a, b) { return a + (b - a) * t; };
+        var X = at(ra.r, rb.l), fl = at(ra.l, rb.l), fr = at(ra.r, rb.r), part = function (v) { return Math.max(0, Math.min(1, v)); };
+        c = { al: part((fl - ra.l) / ra.w), ar: part((ra.r - X) / ra.w), bl: part((X - rb.l) / rb.w), br: part((rb.r - fr) / rb.w) };
       }
       Object.keys(Z.figs).forEach(function (key) {
         var f = Z.figs[key], i = +key, im = f.querySelector("img"), on = true, clip = "", x = 0, z = "";
-        if (i === k) { clip = clipLR(f, 0, cutA); x = -5 * cutA; z = "1"; }
-        else if (i === k + 1 && t > 0) { clip = clipLR(f, cutB, 0); x = 5 * cutB; z = "2"; }
+        if (i === k) { if (c) { clip = clipLR(f, c.al, c.ar); x = -5 * t; } z = "1"; }
+        else if (i === k + 1 && c) { clip = clipLR(f, c.bl, c.br); x = 5 * (1 - t); z = "2"; }
         else on = false;
         if (f.classList.contains("is-warm") === on) f.classList.toggle("is-warm", !on);
         if (f.style.clipPath !== clip) f.style.clipPath = clip;
@@ -355,8 +356,6 @@
         navAt({ left: l, width: w }, !(t === 0 && Z.pos === Z.tgt));
       }
     }
-    // the greater of two, one easing into the other where they are within s of each other
-    function smax(a, b, s) { var h = s > 0 ? Math.max(0, s - Math.abs(a - b)) : 0; return Math.max(a, b) + (h ? h * h / (4 * s) : 0); }
     // a picture's frame, from where it was placed (nothing read back from the page mid-motion)
     function span(f) { var l = parseFloat(f.style.left), w = parseFloat(f.style.width); return { l: l, r: l + w, w: w }; }
     function clipLR(f, L, R) {
