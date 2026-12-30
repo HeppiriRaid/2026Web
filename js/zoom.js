@@ -299,9 +299,9 @@
     // swapping, all under the grey) waits until everything is still. (A long frame mid-motion is a
     // visible jump.)
     // The pictures move on one position, Z.pos: 0 the first in the row, 1 the second, and so on, every frame drawn
-    // from it (draw()). Between two of them, k and k+1, at k + t: k shows from its left edge to (1 - t) of its
-    // width, k+1 from t of its width in from its right edge, over it — so going on, k+1 sweeps in from the right
-    // over k as k's right edge draws back, and going back the same, backwards; each drifts 5% inside its frame
+    // from it (draw()). Between two of them, k and k+1, at k + t, one line stands t of the way across the window,
+    // from right to left: k shows left of it, k+1 right of it — so going on, k+1 sweeps in from the right as k is
+    // swept off, and going back the same, backwards; each drifts 5% inside its frame
     // the same way (the frame never moves: its cut edge lands on whole device pixels; the picture glides between
     // pixels). Each picture is whole as the position passes it.
     // The position follows where it is heading (Z.tgt, a whole picture) on the smooth scroll's kind of spring: an
@@ -321,10 +321,20 @@
     function draw() {
       var k = Math.floor(Z.pos + 1e-6), t = Z.pos - k;
       if (t < 1e-4) t = 0;
+      // One line sweeps the window, the cut edge of both pictures: k shows left of it, k+1 right of it, so whatever
+      // their shapes they never lie over one another, nor leave a gap. It crosses all that either covers, from the
+      // farther right edge to the farther left one. (Each cut by a share of its own width, a phone-shaped picture's
+      // edge and a wide one's crossed on the way, and the narrow one's last strip stayed lying on the wide one: the
+      // owner, "left behind on top"; "glitchy")
+      var A = Z.figs[k], B = t > 0 ? Z.figs[k + 1] : null, ra = A && span(A), rb = B && span(B), X = 0;
+      if (ra && rb) X = dp(Math.max(ra.r, rb.r) + (Math.min(ra.l, rb.l) - Math.max(ra.r, rb.r)) * t);
+      // how much of each the line has passed (0 to 1): its cut, and its drift, which goes with its own cut, so the
+      // picture never slides out from under its frame's edge before the line has reached it
+      var cutA = ra && rb ? Math.max(0, Math.min(1, (ra.r - X) / ra.w)) : 0, cutB = ra && rb ? Math.max(0, Math.min(1, (X - rb.l) / rb.w)) : 0;
       Object.keys(Z.figs).forEach(function (key) {
         var f = Z.figs[key], i = +key, im = f.querySelector("img"), on = true, clip = "", x = 0, z = "";
-        if (i === k) { clip = clipLR(f, 0, t); x = -5 * t; z = "1"; }
-        else if (i === k + 1 && t > 0) { clip = clipLR(f, 1 - t, 0); x = 5 * (1 - t); z = "2"; }
+        if (i === k) { clip = clipLR(f, 0, cutA); x = -5 * cutA; z = "1"; }
+        else if (i === k + 1 && t > 0) { clip = clipLR(f, cutB, 0); x = 5 * cutB; z = "2"; }
         else on = false;
         if (f.classList.contains("is-warm") === on) f.classList.toggle("is-warm", !on);
         if (f.style.clipPath !== clip) f.style.clipPath = clip;
@@ -341,6 +351,8 @@
         navAt({ left: l, width: w }, !(t === 0 && Z.pos === Z.tgt));
       }
     }
+    // a picture's frame, from where it was placed (nothing read back from the page mid-motion)
+    function span(f) { var l = parseFloat(f.style.left), w = parseFloat(f.style.width); return { l: l, r: l + w, w: w }; }
     function clipLR(f, L, R) {
       if (L <= 0 && R <= 0) return "";
       var r = f.getBoundingClientRect();
