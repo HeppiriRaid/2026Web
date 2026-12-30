@@ -77,7 +77,7 @@
   window.__zoom = function (o) {
     var zoom = o.el, zoomBg = zoom.querySelector(".zoom-bg"), zoomUi = zoom.querySelector(".zoom-ui");
     var zoomTitle = document.getElementById("zoomTitle"), navs = zoom.querySelectorAll(".zoom-nav");
-    var Z = { open: false, busy: false, kbd: false, i: -1, list: [], fig: null, figs: {}, pos: 0, v: 0, tgt: 0, clock: null, lt: 0, q: [], flying: null, dir: true, peak: 0, low: Infinity, wt: 0, acc: 0, used: false, sx: null, sy: 0, swiped: false };
+    var Z = { open: false, busy: false, kbd: false, i: -1, list: [], fig: null, figs: {}, pos: 0, v: 0, way: [0], tgt: 0, clock: null, lt: 0, q: [], flying: null, dir: true, peak: 0, low: Infinity, wt: 0, acc: 0, used: false, sx: null, sy: 0, swiped: false };
 
     /* the "+": it never moves, it only fades — out the moment its picture is opened, back in
        once the picture has returned to its place */
@@ -364,18 +364,29 @@
       if (L + R >= 1) return "inset(0px 0px 0px " + r.width + "px)";
       return "inset(0px " + (r.right - dp(r.right - r.width * R)) + "px 0px " + (dp(r.left + r.width * L) - r.left) + "px)";
     }
-    // one frame of the spring: exact, for any frame time
+    // The way the line goes, laid end to end: from k's right edge to k+1's left is half of the one's width and half of
+    // the other's, so far between two wide pictures, near between two phone-shaped ones. The spring runs in this
+    // distance, px, as in a scroll past pictures of different widths: counted in pictures, a run of steps kept its
+    // speed in pictures and the line's own jumped up to three times at each change of shape (32, 37, 72 px a frame:
+    // the owner, "speed transition is quite odd"). Laid out as a step sets off from rest.
+    function lay() {
+      Z.way = [0];
+      for (var k = 1, w = fit(aspect(Z.list[0])).width; k < Z.list.length; k++) { var n = fit(aspect(Z.list[k])).width; Z.way.push(Z.way[k - 1] + Math.max(1, (w + n) / 2)); w = n; }
+    }
+    function toPx(p) { var k = Math.max(0, Math.min(Z.way.length - 2, Math.floor(p))); return Z.way[k] + (Z.way[k + 1] - Z.way[k]) * (p - k); }
+    function toPos(x) { var k = 0; while (k < Z.way.length - 2 && x >= Z.way[k + 1]) k++; return Math.max(0, Math.min(Z.way.length - 1, k + (x - Z.way[k]) / (Z.way[k + 1] - Z.way[k]))); }
+    // one frame of the spring: exact, for any frame time (Z.v: px a second)
     function spring(dt) {
-      var e = Z.pos - Z.tgt, v = Z.v;
+      var to = toPx(Z.tgt), e = toPx(Z.pos) - to, v = Z.v;
       var a = (v + e / T2) / (1 / T2 - 1 / T1), b = e - a, e1 = Math.exp(-dt / T1), e2 = Math.exp(-dt / T2);
-      Z.pos = Z.tgt + a * e1 + b * e2;
+      Z.pos = toPos(to + a * e1 + b * e2);
       Z.v = -a / T1 * e1 - b / T2 * e2;
     }
     function tick() {
       var now = gsap.globalTimeline.time(), dt = Math.max(0, Math.min(0.1, now - Z.lt));
       Z.lt = now;
       if (dt > 0) spring(dt);
-      if (Math.abs(Z.pos - Z.tgt) < 0.0015 && Math.abs(Z.v) < 0.01) {
+      if (Math.abs(toPx(Z.pos) - toPx(Z.tgt)) < 0.4 && Math.abs(Z.v) < 3) {       // (under half a pixel: no hop as it rests)
         Z.pos = Z.tgt; Z.v = 0;
         draw();
         // (at rest: after GSAP's pass — never kill or start a tween from inside one of its callbacks)
@@ -387,6 +398,7 @@
     }
     function run() {
       if (Z.clock) return;
+      lay();
       Z.lt = gsap.globalTimeline.time();
       var c = { t: 0 };
       Z.clock = gsap.to(c, { t: 1, duration: 60, ease: stepEase, onUpdate: tick,

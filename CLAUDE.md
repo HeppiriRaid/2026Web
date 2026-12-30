@@ -28,7 +28,9 @@ Live at https://heppiriraid.github.io/2026Web/ — GitHub Pages serves the **`Ma
   over to the wide one's, speeding up on its own.) Each drifts 5% the same way — going on,
   k+1 sweeps k off; going back, the same backwards; each picture whole as the position passes it. The position
   follows where it is heading (`Z.tgt`) on an exact overdamped spring like the smooth scroll's (`spring()`; 0.06 s
-  and 0.25 s: quick off the mark, a long soft landing, 60% at 0.3 s and 88% at 0.6 s, as the old 1.1 s step). A
+  and 0.25 s: quick off the mark, a long soft landing, 60% at 0.3 s and 88% at 0.6 s, as the old 1.1 s step). The
+  spring runs in the distance the line covers, in px (`lay()`: half of the one's width and half of the other's), not
+  in pictures: in pictures, the line's speed jumped up to three times where the shapes changed in a run of steps. A
   step only moves where it is heading, at any moment, and the speed carries on and bends: turning back slows the
   pictures, stops them and takes them back, steps one after another pass each picture in turn (the owner, after a
   stutter on turning back, pops, pictures cut off or hurried: every one of those came from wipes of their own per
